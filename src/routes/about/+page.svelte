@@ -1,66 +1,60 @@
 <script lang="ts">
-  import SEO from '$lib/components/SEO.svelte';
+	import SEO from '$lib/components/SEO.svelte';
+	import SupportNote from '$lib/components/SupportNote.svelte';
+	import { site } from '$lib/site';
+	import type { PageData } from './$types';
+
+	export let data: PageData;
 </script>
 
-<SEO
-  title="About Perth Glory News"
-  description="Your premier source for the latest Perth Glory FC news, match updates, and exclusive content"
-  keywords="Perth Glory, Football, A-League, About, News"
-/>
+<SEO title="About" description={`About ${site.name}: how the archive is written and sourced, and what it covers.`} />
 
-<div class="container mx-auto px-4 py-8 max-w-4xl">
-  <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-    <div class="p-8">
-      <h1 class="text-4xl font-bold mb-6 text-purple-800">About Perth Glory News</h1>
+<div class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
+	<div class="max-w-prose">
+		<p class="kicker text-accent">About</p>
+		<h1 class="display mt-3 text-4xl font-medium sm:text-5xl">About the archive</h1>
 
-      <div class="prose prose-lg max-w-none">
-        <p class="mb-4">
-          Perth Glory News is dedicated to bringing you the latest and most comprehensive coverage of Perth Glory Football Club.
-        </p>
+		<div class="story-body mt-10">
+			<p>
+				{site.name} is a fan-made record of the news in the life and legacy of Juice WRLD — Jarad Anthony Higgins, born
+				in Chicago on December 2, 1998, who died on December 8, 2019, at 21. It collects {data.count} stories, from his first
+				SoundCloud uploads to the posthumous albums, awards and tributes that followed.
+			</p>
+			<p>
+				The name comes from 999, the symbol he made his own: the idea of taking something negative and turning it into
+				something positive.
+			</p>
+		</div>
 
-        <h2 class="text-2xl font-bold mt-8 mb-4">Our Mission</h2>
-        <p>
-          Our mission is to be the premier resource for Glory fans, providing timely updates, in-depth analysis,
-          and exclusive content about Perth's A-League team. We aggregate news from official sources and trusted
-          sports outlets to ensure you never miss an important update about your favorite club.
-        </p>
+		<h2 class="display mb-4 mt-12 text-2xl font-medium">How it’s written</h2>
+		<div class="story-body">
+			<p>
+				Every story is an original summary of contemporaneous reporting, and every story links to its sources — {data.outletCount}
+				outlets in all, from Billboard and Rolling Stone to Chicago’s local news. Chart figures are the ones reported at the
+				time, usually Billboard’s.
+			</p>
+			<p>
+				When reports conflict on a detail, the story says so in an editor’s note rather than picking one silently. Dates
+				that are only known to the month or year are shown that way. Rumors and leaks are covered only when they became news
+				in their own right.
+			</p>
+			<p>
+				The archive is current through <a href={`/news/${data.latest.slug}`} class="link-underline">{data.latest.date}</a>.
+				Corrections are welcome.
+			</p>
+		</div>
 
-        <h2 class="text-2xl font-bold mt-8 mb-4">What We Cover</h2>
-        <ul class="list-disc pl-6 space-y-2">
-          <li>Match previews and reviews</li>
-          <li>Player interviews and profiles</li>
-          <li>Transfer news and rumors</li>
-          <li>Club announcements and developments</li>
-          <li>A-League updates relevant to Perth Glory</li>
-          <li>Glory's youth and women's teams</li>
-        </ul>
+		<h2 class="display mb-4 mt-12 text-2xl font-medium">What it isn’t</h2>
+		<div class="story-body">
+			<p>
+				This is an unofficial archive. It is not affiliated with or endorsed by Juice WRLD’s estate, Grade A Productions,
+				Interscope Records or any artist mentioned. It hosts no album artwork, photographs, lyrics or audio; all
+				trademarks belong to their owners. For his music, go to official streaming services.
+			</p>
+		</div>
+	</div>
 
-        <h2 class="text-2xl font-bold mt-8 mb-4">Our Sources</h2>
-        <p>
-          We compile news from multiple trusted sources, including:
-        </p>
-        <ul class="list-disc pl-6 space-y-2">
-          <li>Perth Glory Official Website</li>
-          <li>Keep Up</li>
-          <li>Football Australia</li>
-          <li>Official Perth Glory social media channels</li>
-          <li>Reputable sports news outlets</li>
-        </ul>
-
-        <h2 class="text-2xl font-bold mt-8 mb-4">Contact Us</h2>
-        <p>
-          Have a tip, suggestion, or feedback? We'd love to hear from you:
-        </p>
-        <p class="mt-2">
-          <strong>Email:</strong> <a href="mailto:info@perthglorynews.com" class="text-purple-600 hover:underline">info@perthglorynews.com</a>
-        </p>
-      </div>
-    </div>
-  </div>
+	<div class="mt-14">
+		<SupportNote />
+	</div>
 </div>
-
-<style>
-  :global(body) {
-    background-color: #f9fafb;
-  }
-</style>

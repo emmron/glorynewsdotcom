@@ -1,62 +1,34 @@
-<script>
-  import { onMount } from 'svelte';
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import SEO from '$lib/components/SEO.svelte';
+	import Mark from '$lib/components/Mark.svelte';
 
-  let isOnline = true;
+	let online = false;
 
-  onMount(() => {
-    isOnline = navigator.onLine;
-
-    const handleOnline = () => { isOnline = true; };
-    const handleOffline = () => { isOnline = false; };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  });
+	onMount(() => {
+		online = navigator.onLine;
+		const update = () => (online = navigator.onLine);
+		window.addEventListener('online', update);
+		window.addEventListener('offline', update);
+		return () => {
+			window.removeEventListener('online', update);
+			window.removeEventListener('offline', update);
+		};
+	});
 </script>
 
-<svelte:head>
-  <title>Offline | Perth Glory News</title>
-  <meta name="description" content="You are currently offline" />
-</svelte:head>
+<SEO title="Offline" description="You’re offline." noindex />
 
-<div class="offline-page min-h-screen bg-gradient-to-b from-purple-50 to-white flex flex-col items-center justify-center p-6 text-center">
-  <div class="max-w-md mx-auto">
-    <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
-      <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-purple-100 flex items-center justify-center">
-        <svg class="w-12 h-12 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-        </svg>
-      </div>
-
-      <h1 class="text-3xl font-bold text-gray-900 mb-4">You're Offline</h1>
-
-      <p class="text-gray-600 mb-6">
-        It looks like you've lost your internet connection. Some features may be unavailable until you're back online.
-      </p>
-
-      {#if isOnline}
-        <div class="bg-green-50 text-green-700 p-3 rounded-lg mb-4">
-          You're back online!
-          <a href="/" class="text-green-800 font-medium underline">Refresh the page</a>
-          to see the latest content.
-        </div>
-      {/if}
-
-      <a
-        href="/"
-        class="inline-block px-5 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors mt-2"
-      >
-        Try Again
-      </a>
-    </div>
-
-    <p class="text-sm text-gray-500">
-      Perth Glory News - Your source for all things Glory, even offline!
-    </p>
-  </div>
+<div class="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center sm:px-6">
+	<Mark size={56} />
+	<h1 class="display mt-8 text-4xl font-medium">You’re offline</h1>
+	<p class="mt-4 text-lg text-muted">
+		Stories you’ve already opened are saved on this device. Reconnect to browse the rest of the archive.
+	</p>
+	{#if online}
+		<p class="mt-6 rounded-full bg-raised px-4 py-2 text-sm text-ink">You’re back online.</p>
+	{/if}
+	<a href="/" class="mt-8 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-bg hover:bg-accent hover:text-accent-ink">
+		Back to the front page
+	</a>
 </div>

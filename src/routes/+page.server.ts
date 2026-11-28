@@ -1,32 +1,30 @@
 import type { PageServerLoad } from './$types';
-import { creators, trendingCreatorIds } from '$lib/data/creators';
-import { posts } from '$lib/data/posts';
-import { categories } from '$lib/data/categories';
-
-const buildStats = () => {
-  const totalFollowers = creators.reduce((acc, creator) => acc + creator.followers, 0);
-  const totalLikes = creators.reduce((acc, creator) => acc + creator.likes, 0);
-  const totalViews = posts.reduce((acc, post) => acc + post.views, 0);
-
-  return {
-    totalCreators: creators.length,
-    totalFollowers,
-    totalLikes,
-    totalPosts: posts.length,
-    totalViews
-  };
-};
+import {
+	archiveSpan,
+	chronological,
+	eraCounts,
+	nextAnniversary,
+	summarize,
+	thisWeekInHistory
+} from '$lib/server/archive';
+import { numberOneAlbums, diamondSingles } from '$lib/data/discography';
 
 export const load: PageServerLoad = async () => {
-  const trendingCreators = trendingCreatorIds
-    .map((id) => creators.find((creator) => creator.id === id))
-    .filter((creator): creator is (typeof creators)[number] => Boolean(creator));
+	const today = new Date();
+	const thisWeek = thisWeekInHistory(today).slice(0, 4);
 
-  return {
-    creators,
-    trendingCreators,
-    posts,
-    categories,
-    stats: buildStats()
-  };
+	return {
+		stats: {
+			stories: chronological.length,
+			first: archiveSpan.first,
+			last: archiveSpan.last,
+			numberOneAlbums,
+			diamondSingles
+		},
+		thisWeek,
+		upcoming: thisWeek.length ? undefined : nextAnniversary(today),
+		latest: chronological.slice(-3).reverse().map(summarize),
+		essentials: chronological.filter((s) => s.featured).map(summarize),
+		eraCounts: eraCounts()
+	};
 };
