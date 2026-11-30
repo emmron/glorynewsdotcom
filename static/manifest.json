@@ -1,11 +1,11 @@
 {
-  "name": "Perth Glory News",
-  "short_name": "Glory News",
-  "description": "The latest news about Perth Glory Football Club",
+  "name": "The 999 Archive — Juice WRLD news",
+  "short_name": "999 Archive",
+  "description": "Every headline in the life and legacy of Juice WRLD, sourced and arranged by date.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf5ff",
-  "theme_color": "#9333EA",
+  "background_color": "#0c0b11",
+  "theme_color": "#0c0b11",
   "icons": [
     {
       "src": "/images/pwa/icon-192x192.png",
@@ -16,7 +16,8 @@
     {
       "src": "/images/pwa/icon-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

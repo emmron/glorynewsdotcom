@@ -2,102 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom styles for the app */
-html {
-  scroll-behavior: smooth;
+/*
+ * Design tokens as RGB channels so Tailwind can apply opacity (see tailwind.config.js).
+ * Light: warm newsprint. Dark: night ink. Each era has its own accent hue.
+ */
+:root {
+	color-scheme: light;
+	--bg: 248 246 241;
+	--surface: 255 255 255;
+	--raised: 240 236 228;
+	--ink: 24 20 33;
+	--muted: 87 81 99;
+	--faint: 120 113 132;
+	--line: 222 216 205;
+	--accent: 109 40 217;
+	--accent-ink: 255 255 255;
+	--era-origins: 15 118 110;
+	--era-breakout: 190 18 60;
+	--era-death-race: 180 83 9;
+	--era-legends: 109 40 217;
+	--era-party: 3 105 161;
 }
 
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@media (prefers-color-scheme: dark) {
+	:root:not(.light) {
+		color-scheme: dark;
+		--bg: 12 11 17;
+		--surface: 20 18 28;
+		--raised: 30 27 41;
+		--ink: 238 235 245;
+		--muted: 166 160 184;
+		--faint: 128 122 146;
+		--line: 46 42 60;
+		--accent: 183 160 255;
+		--accent-ink: 20 12 40;
+		--era-origins: 94 234 212;
+		--era-breakout: 253 164 175;
+		--era-death-race: 252 211 77;
+		--era-legends: 196 181 253;
+		--era-party: 125 211 252;
+	}
 }
 
-/* Custom focus styles for better accessibility */
-.focus-ring:focus {
-  @apply outline-none ring-2 ring-sky-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-950 transition-all duration-200;
-}
-
-/* Gradient text */
-.gradient-text {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-sky-500 to-blue-600 dark:from-sky-400 dark:to-blue-500;
-}
-
-/* Animation for page transitions */
-.page-transition-enter {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-.page-transition-enter-active {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 300ms, transform 300ms;
-}
-
-.page-transition-exit {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.page-transition-exit-active {
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity 300ms, transform 300ms;
-}
-
-/* Custom card styles */
-.news-card {
-  @apply bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden transition-all duration-200 hover:shadow-lg;
-}
-
-.news-card:hover .news-card-image img {
-  @apply transform scale-105;
-}
-
-.news-card-image img {
-  @apply transition-transform duration-300 ease-in-out;
-}
-
-/* Loader animation */
-.loader {
-  @apply relative w-16 h-16;
-}
-
-.loader div {
-  @apply absolute top-0 left-0 w-full h-full border-4 border-transparent border-t-purple-600 rounded-full animate-spin;
-}
-
-.loader div:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.loader div:nth-child(2) {
-  animation-delay: 0.1s;
-  @apply border-opacity-80 scale-90;
-}
-
-.loader div:nth-child(3) {
-  animation-delay: 0.2s;
-  @apply border-opacity-60 scale-75;
+:root.dark {
+	color-scheme: dark;
+	--bg: 12 11 17;
+	--surface: 20 18 28;
+	--raised: 30 27 41;
+	--ink: 238 235 245;
+	--muted: 166 160 184;
+	--faint: 128 122 146;
+	--line: 46 42 60;
+	--accent: 183 160 255;
+	--accent-ink: 20 12 40;
+	--era-origins: 94 234 212;
+	--era-breakout: 253 164 175;
+	--era-death-race: 252 211 77;
+	--era-legends: 196 181 253;
+	--era-party: 125 211 252;
 }
 
 @layer base {
-  html {
-    @apply antialiased;
-  }
+	html {
+		@apply antialiased;
+		scroll-behavior: smooth;
+		-webkit-text-size-adjust: 100%;
+	}
 
-  body {
-    @apply bg-gray-50;
-  }
+	body {
+		@apply bg-bg font-sans text-ink;
+		text-rendering: optimizeLegibility;
+	}
+
+	::selection {
+		background: rgb(var(--accent) / 0.25);
+	}
+
+	:focus-visible {
+		@apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg;
+	}
+
+	em {
+		font-style: italic;
+	}
 }
 
 @layer components {
-  .prose img {
-    @apply rounded-lg shadow-lg my-8;
-  }
+	.display {
+		@apply font-display tracking-tight;
+		font-optical-sizing: auto;
+	}
 
-  .prose a {
-    @apply font-medium text-sky-500 no-underline hover:text-blue-600 hover:underline;
-  }
+	.kicker {
+		@apply text-[0.6875rem] font-semibold uppercase tracking-[0.18em];
+	}
+
+	/* Sets --era from an era id via inline style; pair with text-era / bg-era utilities. */
+	.text-era {
+		color: rgb(var(--era));
+	}
+
+	.bg-era {
+		background-color: rgb(var(--era));
+	}
+
+	.border-era {
+		border-color: rgb(var(--era));
+	}
+
+	.chip {
+		@apply inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm text-muted transition hover:border-ink/30 hover:text-ink;
+	}
+
+	.chip[aria-current='true'] {
+		@apply border-ink bg-ink text-bg hover:text-bg;
+	}
+
+	.link-underline {
+		@apply underline decoration-line decoration-1 underline-offset-4 transition hover:decoration-accent;
+	}
+
+	.story-body p {
+		@apply mb-6 text-[1.0625rem] leading-[1.75] text-ink/90 sm:text-lg;
+	}
 }

@@ -1,8 +1,11 @@
 import type { PageServerLoad } from './$types';
+import { archiveSpan, chronological, formatDate } from '$lib/server/archive';
 
 export const load: PageServerLoad = async () => {
-  return {
-    title: 'About Perth Glory News',
-    description: 'Your premier source for the latest Perth Glory FC news, match updates, and exclusive content'
-  };
+	const outlets = new Set(chronological.flatMap((s) => s.sources.map((src) => src.outlet)));
+	return {
+		count: chronological.length,
+		outletCount: outlets.size,
+		latest: { slug: archiveSpan.latest.slug, date: formatDate(archiveSpan.latest) }
+	};
 };

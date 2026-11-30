@@ -1,47 +1,30 @@
-import { fetchArticles } from '$lib/services/articleService';
-import type { Article } from '$lib/types/news';
+import type { RequestHandler } from './$types';
+import { archiveSpan, chronological } from '$lib/server/archive';
 
-const SITE_URL = 'https://perthglorynews.com';
+export const GET: RequestHandler = async ({ url }) => {
+	const origin = url.origin;
+	const latest = archiveSpan.latest.date;
 
-export async function GET() {
-  // Get all articles from the database
-  const articles = await fetchArticles();
+	const pages = [
+		{ path: '/', lastmod: latest, priority: '1.0' },
+		{ path: '/news', lastmod: latest, priority: '0.9' },
+		{ path: '/timeline', lastmod: latest, priority: '0.8' },
+		{ path: '/discography', lastmod: latest, priority: '0.7' },
+		{ path: '/about', lastmod: latest, priority: '0.4' },
+		...chronological.map((story) => ({ path: `/news/${story.slug}`, lastmod: story.date, priority: '0.6' }))
+	];
 
-  // Map URL data
-  const pages = [
-    { url: '/', lastmod: new Date().toISOString(), priority: '1.0', changefreq: 'daily' },
-    { url: '/ladder', lastmod: new Date().toISOString(), priority: '0.8', changefreq: 'daily' },
-    // Add other static pages here
-  ];
-
-  // Add article pages
-  articles.forEach((article: Article) => {
-    const lastMod = article.publishDate;
-
-    pages.push({
-      url: `/article/${article.id}`,
-      lastmod: lastMod ? new Date(lastMod).toISOString() : new Date().toISOString(),
-      priority: '0.7',
-      changefreq: 'weekly'
-    });
-  });
-
-  // Generate XML
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+	const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(page => `
-  <url>
-    <loc>${SITE_URL}${page.url}</loc>
-    <lastmod>${page.lastmod}</lastmod>
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
-  </url>`).join('')}
+${pages
+	.map((p) => `	<url><loc>${origin}${p.path}</loc><lastmod>${p.lastmod}</lastmod><priority>${p.priority}</priority></url>`)
+	.join('\n')}
 </urlset>`;
 
-  return new Response(sitemap, {
-    headers: {
-      'Content-Type': 'application/xml',
-      'Cache-Control': 'max-age=3600, s-maxage=86400'
-    }
-  });
-}
+	return new Response(body, {
+		headers: {
+			'Content-Type': 'application/xml; charset=utf-8',
+			'Cache-Control': 'public, max-age=3600'
+		}
+	});
+};

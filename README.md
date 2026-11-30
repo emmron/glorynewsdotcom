@@ -1,58 +1,49 @@
-# create-svelte
+# The 999 Archive
 
-Everything you need to build a Svelte library, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/main/packages/create-svelte).
+An unofficial, sourced news archive covering the life and legacy of Juice WRLD (Jarad Anthony Higgins, 1998–2019) — from his first SoundCloud uploads to the posthumous releases and tributes that followed.
 
-Read more about creating a library [in the docs](https://svelte.dev/docs/kit/packaging).
+Built with SvelteKit, TypeScript and Tailwind CSS, deployed on Vercel. There is no database and no environment configuration: the archive is a typed data file rendered on the server.
 
-## Creating a project
+## Pages
 
-If you're seeing this, you've probably already done this step. Congrats!
+| Route | What it is |
+| --- | --- |
+| `/` | Front page: “this week in Juice WRLD history”, latest stories, eras, essential reading |
+| `/news` | The full archive — search, and filter by era, topic and year (works without JavaScript) |
+| `/news/[slug]` | A story, with key facts, sources, editor’s notes and related stories |
+| `/timeline` | Every story in chronological order, grouped by era |
+| `/discography` | Projects with Billboard 200 debuts, plus his biggest Hot 100 hits |
+| `/about` | Editorial standards and disclaimer |
+| `/rss.xml`, `/sitemap.xml`, `/robots.txt` | Feeds for readers and crawlers |
 
-```bash
-# create a new project in the current directory
-npx sv create
+## Adding or correcting a story
 
-# create a new project in my-app
-npx sv create my-app
+Stories live in [`src/lib/data/stories.ts`](src/lib/data/stories.ts). Add an object anywhere in the list — the site sorts by date.
+
+```ts
+{
+	slug: 'unique-url-slug',
+	date: '2026-03-06',           // use the 1st of the month/year with precision: 'month' | 'year'
+	headline: 'Wrap *album titles* in asterisks to italicize them',
+	dek: 'One-sentence summary.',
+	category: 'Releases',          // see Category in src/lib/data/types.ts
+	era: 'party',                  // origins | breakout | death-race | legends | party
+	body: ['Paragraph one.', 'Paragraph two.'],
+	sources: [{ outlet: 'Billboard', title: 'Article title', url: 'https://…' }],
+	sensitive: true,               // optional: shows support resources (death, addiction)
+	note: 'Optional editor’s note when reports conflict.'
+}
 ```
 
-## Developing
+Editorial rules: write original summaries (don’t paste articles), link every claim to its reporting, and flag conflicting reports in `note` rather than choosing silently. Album/project data is in [`src/lib/data/discography.ts`](src/lib/data/discography.ts).
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Story data is server-only (`src/lib/server/archive.ts`), so it is never shipped in the client bundle; client components use the formatters in `src/lib/format.ts`.
 
-```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-Everything inside `src/lib` is part of your library, everything inside `src/routes` can be used as a showcase or preview app.
-
-## Building
-
-To build your library:
+## Development
 
 ```bash
-npm run package
-```
-
-To create a production version of your showcase app:
-
-```bash
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
-
-## Publishing
-
-Go into the `package.json` and give your package the desired name through the `"name"` option. Also consider adding a `"license"` field and point it to a `LICENSE` file which you can create from a template (one popular option is the [MIT license](https://opensource.org/license/mit/)).
-
-To publish your library to [npm](https://www.npmjs.com):
-
-```bash
-npm publish
+npm install
+npm run dev      # http://localhost:5173
+npm run check    # type-check
+npm run build && npm run preview
 ```

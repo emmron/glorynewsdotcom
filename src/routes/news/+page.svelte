@@ -1,263 +1,144 @@
 <script lang="ts">
-  import { fade, fly, slide } from 'svelte/transition';
-  import { flip } from 'svelte/animate';
-  import { quintOut } from 'svelte/easing';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import SEO from '$lib/components/SEO.svelte';
+	import StoryRow from '$lib/components/StoryRow.svelte';
+	import ArchiveFilters from '$lib/components/ArchiveFilters.svelte';
+	import { eraById } from '$lib/data/eras';
+	import type { EraId } from '$lib/data/types';
+	import type { PageData } from './$types';
 
-  // Get data from the server
-  export let data;
+	export let data: PageData;
 
-  // Extract data
-  $: articles = data.articles || [];
-  $: error = data.error || '';
-  $: success = data.success;
-  $: timestamp = data.timestamp;
+	$: f = data.filters;
+	$: activeCategory = data.categories.find((c) => c.slug === f.category);
+	$: activeEra = f.era ? eraById.get(f.era as EraId) : undefined;
+	$: hasFilters = Boolean(f.q || f.year || f.category || f.era);
 
-  // Filter options
-  let selectedTeam = 'all';
-  let searchQuery = '';
-  let sortOrder = 'newest';
+	/** Build an archive URL from the current filters with some keys changed. */
+	function hrefWith(changes: Record<string, string | number | null>): string {
+		const params = new URLSearchParams($page.url.searchParams);
+		for (const [key, value] of Object.entries(changes)) {
+			if (value === null || value === '' || (key === 'order' && value === 'newest')) params.delete(key);
+			else params.set(key, String(value));
+		}
+		const qs = params.toString();
+		return qs ? `/news?${qs}` : '/news';
+	}
 
-  // Derive category/team list
-  $: teams = ['all', ...Array.from(new Set(articles.map(article =>
-    article.category.toLowerCase().includes('glory') ? 'Perth Glory' : article.category
-  )))].sort();
+	let query = data.filters.q;
+	let timer: ReturnType<typeof setTimeout>;
 
-  // Filter and sort articles
-  $: filteredArticles = articles
-    .filter(article => {
-      // Match team/category filter
-      const teamMatch = selectedTeam === 'all' ||
-        article.category.toLowerCase().includes(selectedTeam.toLowerCase()) ||
-        (selectedTeam === 'Perth Glory' && article.category.toLowerCase().includes('glory'));
+	// Keep the box in sync when filters change via links (e.g. "Clear"), but never while the user is typing.
+	afterNavigate(() => {
+		if (document.activeElement?.id !== 'archive-search') query = data.filters.q;
+	});
+	function onInput() {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			goto(hrefWith({ q: query.trim() || null }), { keepFocus: true, noScroll: true, replaceState: true });
+		}, 250);
+	}
 
-      // Match search query
-      const searchMatch = !searchQuery ||
-        article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.summary.toLowerCase().includes(searchQuery.toLowerCase());
-
-      return teamMatch && searchMatch;
-    })
-    .sort((a, b) => {
-      const dateA = new Date(a.publishDate || a.date);
-      const dateB = new Date(b.publishDate || b.date);
-
-      return sortOrder === 'newest'
-        ? dateB.getTime() - dateA.getTime()
-        : dateA.getTime() - dateB.getTime();
-    });
-
-  function formatDate(dateString) {
-    const date = new Date(dateString);
-
-    // Check if date is today
-    const today = new Date();
-    const isToday = date.getDate() === today.getDate() &&
-                   date.getMonth() === today.getMonth() &&
-                   date.getFullYear() === today.getFullYear();
-
-    if (isToday) {
-      return `Today, ${date.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    // Check if date is yesterday
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const isYesterday = date.getDate() === yesterday.getDate() &&
-                        date.getMonth() === yesterday.getMonth() &&
-                        date.getFullYear() === yesterday.getFullYear();
-
-    if (isYesterday) {
-      return `Yesterday, ${date.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    // Otherwise show the date
-    return date.toLocaleDateString('en-AU', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-  }
-
-  // Handle image loading errors
-  function handleImageError(event) {
-    const img = event.currentTarget;
-    img.src = '/images/default-news.jpg';
-  }
+	$: summary = [
+		f.q && `matching “${f.q}”`,
+		activeCategory && `in ${activeCategory.name}`,
+		activeEra && `from ${activeEra.name}`,
+		f.year && `from ${f.year}`
+	]
+		.filter(Boolean)
+		.join(' ');
 </script>
 
-<svelte:head>
-  <title>Latest Football News | Perth Glory News</title>
-  <meta name="description" content="Stay updated with the latest football news from Perth Glory and A-League teams" />
-</svelte:head>
+<SEO
+	title={hasFilters ? `Archive ${summary}` : 'The archive'}
+	description="Search and browse every story in the Juice WRLD news archive by year, era and topic."
+	noindex={hasFilters}
+/>
 
-<div class="news-page min-h-screen bg-gradient-to-b from-purple-50 to-white">
-  <div class="container mx-auto px-4 py-12">
-    <header class="mb-12 text-center" in:fly={{ y: -20, duration: 800 }}>
-      <h1 class="text-4xl md:text-5xl font-bold text-purple-900 mb-4">Latest Football News</h1>
-      <p class="text-lg text-gray-600 max-w-3xl mx-auto">Stay up to date with the latest news from Perth Glory and all A-League teams.</p>
-    </header>
+<div class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
+	<header class="max-w-3xl">
+		<p class="kicker text-accent">Archive</p>
+		<h1 class="display mt-3 text-4xl font-medium sm:text-5xl">Every story, in order</h1>
+		<p class="mt-4 text-lg text-muted">
+			{data.total} stories from {data.years[data.years.length - 1]} to {data.years[0]}. Search, or narrow by era, topic or
+			year.
+		</p>
+	</header>
 
-    <div class="mb-8 bg-white rounded-lg shadow-sm p-4" in:slide={{ duration: 400 }}>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Team Filter -->
-        <div>
-          <label for="team-filter" class="block text-sm font-medium text-gray-700 mb-1">Team</label>
-          <select
-            id="team-filter"
-            bind:value={selectedTeam}
-            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"
-          >
-            {#each teams as team}
-              <option value={team}>{team === 'all' ? 'All Teams' : team}</option>
-            {/each}
-          </select>
-        </div>
+	<form id="search" action="/news" method="GET" class="mt-8 max-w-3xl" role="search" on:submit|preventDefault={onInput}>
+		<label for="archive-search" class="sr-only">Search the archive</label>
+		<div class="relative">
+			<svg class="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+				<circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+			</svg>
+			<input
+				id="archive-search"
+				name="q"
+				type="search"
+				bind:value={query}
+				on:input={onInput}
+				placeholder="Search headlines, songs, people…"
+				autocomplete="off"
+				class="w-full rounded-full border border-line bg-surface py-3.5 pl-14 pr-5 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+			/>
+		</div>
+		{#if f.year}<input type="hidden" name="year" value={f.year} />{/if}
+		{#if f.category}<input type="hidden" name="category" value={f.category} />{/if}
+		{#if f.era}<input type="hidden" name="era" value={f.era} />{/if}
+		{#if f.order === 'oldest'}<input type="hidden" name="order" value="oldest" />{/if}
+	</form>
 
-        <!-- Search -->
-        <div>
-          <label for="search" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
-          <input
-            id="search"
-            type="text"
-            placeholder="Search news..."
-            bind:value={searchQuery}
-            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"
-          />
-        </div>
+	<div class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
+		<!-- Filters -->
+		<aside class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-4" aria-label="Filters">
+			<details class="group rounded-2xl border border-line p-4 lg:hidden" open={hasFilters}>
+				<summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink">
+					Filters{hasFilters ? ' · on' : ''}
+					<svg class="h-4 w-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+				</summary>
+				<div class="mt-5">
+					<ArchiveFilters filters={f} categories={data.categories} years={data.years} {hrefWith} />
+				</div>
+			</details>
+			<div class="hidden lg:block">
+				<ArchiveFilters filters={f} categories={data.categories} years={data.years} {hrefWith} />
+			</div>
+		</aside>
 
-        <!-- Sort Order -->
-        <div>
-          <label for="sort-order" class="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
-          <select
-            id="sort-order"
-            bind:value={sortOrder}
-            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500"
-          >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-          </select>
-        </div>
-      </div>
-    </div>
+		<!-- Results -->
+		<section aria-live="polite" aria-labelledby="results-heading">
+			<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+				<h2 id="results-heading" class="text-sm text-muted">
+					<span class="font-semibold text-ink">{data.count}</span>
+					{data.count === 1 ? 'story' : 'stories'}{summary ? ` ${summary}` : ''}
+					{#if hasFilters}
+						<a href="/news" class="link-underline ml-2 text-ink">Clear</a>
+					{/if}
+				</h2>
+				<div class="flex rounded-full border border-line p-0.5 text-sm" role="group" aria-label="Sort order">
+					<a href={hrefWith({ order: 'newest' })} aria-current={f.order === 'newest'} class="rounded-full px-3 py-1 text-muted aria-[current=true]:bg-ink aria-[current=true]:text-bg">Newest</a>
+					<a href={hrefWith({ order: 'oldest' })} aria-current={f.order === 'oldest'} class="rounded-full px-3 py-1 text-muted aria-[current=true]:bg-ink aria-[current=true]:text-bg">Oldest</a>
+				</div>
+			</div>
 
-    {#if !success && error}
-      <div class="bg-red-50 text-red-600 p-6 rounded-lg shadow-sm" in:fade>
-        <p class="text-lg font-semibold mb-2">Error loading news</p>
-        <p>{error}</p>
-        <button
-          class="mt-4 px-4 py-2 bg-red-100 text-red-700 rounded-md hover:bg-red-200 transition-colors"
-          on:click={() => window.location.reload()}
-        >
-          Try Again
-        </button>
-      </div>
-    {:else if filteredArticles.length === 0}
-      <div class="text-center py-16 bg-gray-50 rounded-lg" in:fade>
-        {#if searchQuery || selectedTeam !== 'all'}
-          <p class="text-lg text-gray-600">No articles match your current filters.</p>
-          <button
-            class="mt-4 px-4 py-2 bg-purple-100 text-purple-700 rounded-md hover:bg-purple-200 transition-colors"
-            on:click={() => { searchQuery = ''; selectedTeam = 'all'; }}
-          >
-            Clear Filters
-          </button>
-        {:else}
-          <div class="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600 mx-auto"></div>
-          <p class="mt-4 text-purple-600">Loading news...</p>
-        {/if}
-      </div>
-    {:else}
-      <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {#each filteredArticles as article (article.id)}
-          <a
-            href="/news/{article.id}"
-            class="group bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col h-full hover:-translate-y-2 border border-gray-100"
-            in:fade={{ duration: 300 }}
-            animate:flip={{ duration: 300, easing: quintOut }}
-          >
-            <article class="p-0 flex flex-col h-full">
-              <div class="relative aspect-[16/9] bg-purple-100 overflow-hidden">
-                {#if article.imageUrl}
-                  <img
-                    src={article.imageUrl}
-                    alt={article.title}
-                    class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-                    on:error={handleImageError}
-                  />
-                {:else}
-                  <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-50 to-purple-100">
-                    <span class="text-purple-300 text-4xl font-bold">PGN</span>
-                  </div>
-                {/if}
-
-                <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-60"></div>
-
-                {#if article.category}
-                  <span class="absolute top-3 left-3 text-xs px-3 py-1.5 rounded-full bg-purple-700 text-white font-medium shadow-md">
-                    {article.category}
-                  </span>
-                {/if}
-
-                <time
-                  class="absolute bottom-3 left-3 text-xs px-2 py-1 rounded-md bg-black/60 text-white font-medium"
-                  datetime={article.publishDate || article.date}
-                >
-                  {formatDate(article.publishDate || article.date)}
-                </time>
-              </div>
-
-              <div class="p-6 flex flex-col flex-grow">
-                <h2 class="text-xl font-bold text-gray-900 mb-3 line-clamp-2 group-hover:text-purple-800 transition-colors">{article.title}</h2>
-                <p class="text-gray-600 text-sm mb-5 line-clamp-3 flex-grow">{article.summary}</p>
-
-                <div class="flex justify-between items-center mt-auto pt-4 border-t border-gray-100">
-                  <div class="flex items-center">
-                    <svg class="w-4 h-4 text-gray-400 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-                    </svg>
-                    <span class="text-xs text-gray-500">Perth Glory News</span>
-                  </div>
-
-                  <span class="inline-flex items-center text-purple-700 text-sm font-medium group-hover:translate-x-1 transition-transform">
-                    Read More
-                    <svg class="w-4 h-4 ml-1 group-hover:ml-2 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </article>
-          </a>
-        {/each}
-      </div>
-
-      {#if timestamp}
-        <div class="mt-8 text-center text-sm text-gray-500">
-          Last updated: {new Date(timestamp).toLocaleString('en-AU')}
-        </div>
-      {/if}
-    {/if}
-  </div>
+			{#if data.groups.length}
+				{#each data.groups as group (group.year)}
+					<div class="mt-10 first:mt-8">
+						<h3 class="display text-5xl font-medium tabular-nums text-ink/90 sm:text-6xl">{group.year}</h3>
+						<div class="mt-4">
+							{#each group.stories as story (story.slug)}
+								<StoryRow {story} />
+							{/each}
+						</div>
+					</div>
+				{/each}
+			{:else}
+				<div class="py-20 text-center">
+					<p class="display text-2xl">No stories match.</p>
+					<p class="mt-2 text-muted">Try a different search or <a href="/news" class="link-underline text-ink">clear the filters</a>.</p>
+				</div>
+			{/if}
+		</section>
+	</div>
 </div>
-
-<style>
-  /* Line clamp utilities */
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* Add smooth scrolling to the page */
-  :global(html) {
-    scroll-behavior: smooth;
-  }
-</style>
